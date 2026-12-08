@@ -1,0 +1,1358 @@
+/* ---------- 1. SETTINGS (dito palitan ang kulay at laki ng picture) ---------- */
+:root {
+    /* LAKI NG PICTURE */
+    --photo-min: 300px;
+    /* pinakamaliit na lapad ng bawat card (mas malaki = mas malaking picture) */
+    --photo-ratio: 16/9;
+    /* PAREHONG hugis ng lahat ng picture (landscape). Pwede rin 16 / 9, 4 / 3 */
+    --photo-fit: cover;
+    /* cover = PUNO ang kahon hanggang border (naku-crop ang sobra) · contain = buo ang picture pero may espasyo sa gilid */
+    --photo-radius: 0;
+    --card-gap: 26px;
+
+    /* KULAY */
+    --bg: #f2f5ec;
+    --card: #ffffff;
+    --text: #1c2a21;
+    --muted: #637166;
+    --line: #dfe6d8;
+    --green: #1f6b4a;
+    --green-deep: #14472f;
+    --mango: #f4b631;
+    --ube: #6b3fa0;
+    --kamatis: #d8392b;
+    --bad: #d8392b;
+    --warn: #e69a0b;
+    --ok: #1f8a4c;
+
+    /* FONT */
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-body: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #101612;
+        --card: #1a231d;
+        --text: #eef3ec;
+        --muted: #9aa99e;
+        --line: #2b382f;
+    }
+}
+
+/* ---------- 2. Base ---------- */
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+}
+
+button {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 3px solid var(--mango);
+    outline-offset: 2px;
+}
+
+.wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 16px 48px;
+}
+
+/* Anong section ang nakikita (body[data-view] ang binabago ng JS) */
+#home,
+#stock,
+#suggest,
+#shop {
+    display: none;
+    margin-top: 18px;
+}
+
+body[data-view="home"] #home {
+    display: block;
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+body[data-view="pantry"] #stock,
+body[data-view="low"] #stock,
+body[data-view="manage"] #stock {
+    display: block;
+}
+
+body[data-view="suggest"] #suggest {
+    display: block;
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+body[data-view="shop"] #shop {
+    display: block;
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+/* 3. Header */
+.hero {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 18px 20px 84px;
+    color: #fff;
+    border-radius: 0 0 34px 34px;
+    background-color: var(--green);
+    background-image:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, .06) 0 10px, transparent 10px 20px),
+        repeating-linear-gradient(-45deg, rgba(0, 0, 0, .07) 0 10px, transparent 10px 20px),
+        linear-gradient(160deg, var(--green), var(--green-deep));
+}
+
+body:not([data-view="home"]) .hero {
+    padding-bottom: 22px;
+}
+
+body:not([data-view="home"]) .greeting {
+    display: none;
+}
+
+.hero-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hero h1 {
+    margin: 0;
+    flex: 1;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.spacer {
+    width: 36px;
+}
+
+.back {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    visibility: hidden;
+}
+
+body:not([data-view="home"]) .back {
+    visibility: visible;
+}
+
+.greeting {
+    margin: 14px 0 0;
+    text-align: center;
+    font: 600 1.05rem var(--font-display);
+    opacity: .92;
+}
+
+/* ---------- 4. Home ---------- */
+.sum {
+    position: relative;
+    z-index: 1;
+    margin-top: -56px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 18px 6px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 10px 24px rgba(20, 71, 47, .12);
+}
+
+.stat {
+    text-align: center;
+    padding: 0 6px;
+}
+
+.stat+.stat {
+    border-left: 1px solid var(--line);
+}
+
+.stat b {
+    display: block;
+    font: 800 2rem/1.1 var(--font-display);
+}
+
+.stat:nth-child(2) b {
+    color: var(--kamatis);
+}
+
+.stat:nth-child(3) b {
+    color: var(--warn);
+}
+
+.stat span {
+    font-size: .8rem;
+    color: var(--muted);
+}
+
+.home-low {
+    margin-top: 18px;
+}
+
+.home-low h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
+.strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.chip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    font-size: .85rem;
+    font-weight: 700;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+}
+
+.chip .thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.tile {
+    position: relative;
+    min-height: 150px;
+    padding: 16px;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    color: #fff;
+    text-align: left;
+    transition: transform .15s;
+}
+
+.tile:hover {
+    transform: translateY(-2px);
+}
+
+.tile .ic {
+    width: 56px;
+    height: 56px;
+    margin-bottom: auto;
+    display: grid;
+    place-items: center;
+    font-size: 1.8rem;
+    background: rgba(255, 255, 255, .92);
+    border-radius: 50%;
+}
+
+.t-name {
+    font: 800 1.1rem var(--font-display);
+}
+
+.t-sub {
+    font-size: .82rem;
+    opacity: .88;
+}
+
+.tile.t-pantry {
+    background: var(--green);
+    border-radius: 28px 28px 8px 28px;
+}
+
+.tile.t-low {
+    background: var(--mango);
+    color: #3a2a00;
+    border-radius: 28px 28px 28px 8px;
+}
+
+.tile.t-manage {
+    background: var(--kamatis);
+    border-radius: 8px 28px 28px 28px;
+}
+
+.tile.t-suggest {
+    background: var(--ube);
+    border-radius: 28px 8px 28px 28px;
+}
+
+.tile.t-shop {
+    background: #22302a;
+    border-radius: 28px;
+}
+
+.tile.wide {
+    grid-column: 1 / -1;
+    min-height: 100px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+}
+
+.tile.wide .ic {
+    margin-bottom: 0;
+}
+
+.t-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.badge {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    font-size: .8rem;
+    font-weight: 800;
+    color: var(--kamatis);
+    background: #fff;
+    border-radius: 12px;
+}
+
+/* ---------- 5. Pantry / Low-Stock / Add-Remove views ---------- */
+.title {
+    margin: 0 0 12px;
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+#stock .title {
+    display: none;
+}
+
+body[data-view="pantry"] #stock .title.t-pantry,
+body[data-view="low"] #stock .title.t-low,
+body[data-view="manage"] #stock .title.t-manage {
+    display: block;
+}
+
+.seg {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.seg button {
+    padding: 8px 16px;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+}
+
+body[data-view="pantry"] .seg [data-go="pantry"],
+body[data-view="low"] .seg [data-go="low"],
+body[data-view="manage"] .seg [data-go="manage"] {
+    color: #fff;
+    background: var(--green);
+    border-color: var(--green);
+}
+
+.search {
+    display: none;
+    max-width: 760px;
+    margin-bottom: 20px;
+}
+
+body[data-view="pantry"] .search {
+    display: block;
+}
+
+.alert {
+    display: none;
+    max-width: 760px;
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    font-weight: 700;
+    color: #8f1d14;
+    background: #fde8e6;
+    border-radius: 14px;
+}
+
+.empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px 0;
+}
+
+.empty-low {
+    display: none;
+}
+
+body[data-view="low"] .alert {
+    display: block;
+}
+
+body[data-view="low"][data-lowcount="0"] .alert {
+    display: none;
+}
+
+body[data-view="low"][data-lowcount="0"] .empty-low {
+    display: block;
+}
+
+body[data-view="low"] .card:not(.low) {
+    display: none;
+}
+
+#addForm {
+    display: none;
+}
+
+body[data-view="manage"] #addForm {
+    display: grid;
+}
+
+/* ---------- 6. PICTURE CARDS (laki ng picture: tingnan ang --photo-min sa taas) ---------- */
+.cards {
+    display: grid;
+    gap: var(--card-gap);
+    grid-template-columns: repeat(auto-fill, minmax(var(--photo-min), 1fr));
+}
+
+.card {
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+}
+
+.media {
+    position: relative;
+}
+
+/* INGREDIENT IMAGE BORDER */
+.photo {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 0;
+}
+
+/* ALL INGREDIENT IMAGES */
+.photo img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: cover !important;
+    object-position: center center;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+.photo.no-img img {
+    display: none;
+}
+
+.photo.no-img::after {
+    content: "🍽️";
+    font-size: 4rem;
+}
+
+.flags {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    gap: 6px;
+}
+
+.flag {
+    display: none;
+    padding: 1px 9px;
+    font-size: .75rem;
+    font-weight: 700;
+    color: #fff;
+    border-radius: 99px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+
+.card.low .flag-low {
+    display: inline-block;
+    background: var(--bad);
+}
+
+.card[data-expiry="ok"] .flag-exp {
+    display: inline-block;
+    background: var(--ok);
+}
+
+.card[data-expiry="warn"] .flag-exp {
+    display: inline-block;
+    background: var(--warn);
+}
+
+.card[data-expiry="bad"] .flag-exp {
+    display: inline-block;
+    background: var(--bad);
+}
+
+.card-body {
+    padding: 14px 16px 16px;
+}
+
+.card-body h3 {
+    margin: 0 0 2px;
+    font-size: 1.5rem;
+    line-height: 1.2;
+}
+
+.meta {
+    margin: 0;
+    font-size: .88rem;
+    color: var(--muted);
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.qty {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.qty span {
+    min-width: 56px;
+    text-align: center;
+    font-weight: 700;
+}
+
+.qty button {
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.qty button:hover {
+    background: var(--line);
+}
+
+.del {
+    display: none;
+    border: 0;
+    background: none;
+    color: var(--bad);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+body[data-view="manage"] .del {
+    display: block;
+}
+
+/* ---------- 7. Rows (shopping list, strip) ---------- */
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+}
+
+.thumb {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+    background: var(--line);
+    border-radius: 14px;
+}
+
+.thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.info {
+    flex: 1;
+    min-width: 0;
+}
+
+.info b {
+    display: block;
+}
+
+.info small {
+    color: var(--muted);
+}
+
+.chk {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--green);
+}
+
+.row.done .s-name {
+    text-decoration: line-through;
+    color: var(--muted);
+}
+
+h3.sub {
+    margin: 20px 0 8px;
+    font-size: 1.05rem;
+}
+
+/* ---------- 8. Form & buttons ---------- */
+input,
+select {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.form {
+    max-width: 760px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+}
+
+.form label {
+    display: block;
+    margin-bottom: 3px;
+    font-size: .78rem;
+    color: var(--muted);
+}
+
+.form .full {
+    grid-column: 1 / -1;
+}
+
+.btn {
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #fff;
+    background: var(--green);
+}
+
+.btn:hover {
+    background: var(--green-deep);
+}
+
+.btn.sec {
+    margin-top: 12px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+/* ---------- 9. Recipes ---------- */
+.hint {
+    margin: -4px 0 14px;
+    color: var(--muted);
+}
+
+.recipe {
+    margin-bottom: 12px;
+    padding: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.recipe[open] {
+    border-color: var(--green);
+}
+
+.recipe summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.recipe summary::-webkit-details-marker {
+    display: none;
+}
+
+.emoji {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    font-size: 1.8rem;
+    background: var(--bg);
+    border-radius: 14px;
+}
+
+.rinfo {
+    flex: 1;
+    min-width: 0;
+}
+
+.rinfo b {
+    display: block;
+    font: 700 1.05rem var(--font-display);
+}
+
+.rinfo small {
+    color: var(--muted);
+}
+
+progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--line);
+    appearance: none;
+}
+
+progress::-webkit-progress-bar {
+    background: var(--line);
+}
+
+progress::-webkit-progress-value {
+    background: var(--bad);
+}
+
+progress::-moz-progress-bar {
+    background: var(--bad);
+}
+
+.recipe[data-level="mid"] progress::-webkit-progress-value {
+    background: var(--warn);
+}
+
+.recipe[data-level="mid"] progress::-moz-progress-bar {
+    background: var(--warn);
+}
+
+.recipe[data-level="full"] progress::-webkit-progress-value {
+    background: var(--ok);
+}
+
+.recipe[data-level="full"] progress::-moz-progress-bar {
+    background: var(--ok);
+}
+
+.tags {
+    margin-top: 12px;
+}
+
+.tag {
+    display: inline-block;
+    margin: 3px 4px 0 0;
+    padding: 2px 8px;
+    font-size: .78rem;
+    border-radius: 8px;
+}
+
+.tag.have {
+    color: #155d33;
+    background: #dcf5e4;
+}
+
+.tag.have::before {
+    content: "✓ ";
+}
+
+.tag.miss {
+    color: #8f1d14;
+    background: #fde3e0;
+}
+
+.tag.miss::before {
+    content: "✗ ";
+}
+
+.recipe ol {
+    margin: 12px 0 0;
+    padding-left: 22px;
+    color: var(--muted);
+}
+
+.recipe li {
+    margin-bottom: 4px;
+}
+
+/* ---------- 10. Toast & responsive ---------- */
+.toast {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 18px;
+    font-size: .9rem;
+    color: #fff;
+    background: #1c2a21;
+    border-radius: 99px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+}
+
+.toast.on {
+    opacity: 1;
+}
+
+@media (min-width: 700px) {
+    .tile {
+        min-height: 180px;
+    }
+
+    .tile.wide {
+        min-height: 100px;
+    }
+
+    .grid {
+        gap: 18px;
+    }
+}
+
+@media (max-width: 520px) {
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .form {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+/* RECIPE FOOD PICTURES */
+.recipe-photo {
+    flex: none;
+    width: 110px;
+    height: 90px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--line);
+}
+
+/* Full width ng recipe section */
+#recipeList {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+    gap: 24px;
+    box-sizing: border-box;
+}
+
+/* Main recipe card */
+.recipe {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 260px;
+    padding: 18px;
+    box-sizing: border-box;
+
+    border: 3px solid #287443;
+    border-radius: 22px;
+    background: #fffef9;
+
+    overflow: hidden;
+}
+
+/* Recipe content layout */
+.recipe summary {
+    display: grid;
+    grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Food pictures */
+.recipe summary>img,
+.recipe .recipe-photo {
+    width: 100%;
+    height: 220px;
+    min-width: 0;
+    max-width: 100%;
+
+    object-fit: cover;
+    display: block;
+
+    border-radius: 15px;
+    box-sizing: border-box;
+}
+
+/* Recipe details */
+.recipe summary>div {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+/* Recipe title */
+.recipe summary h3 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+/* Ingredient tags */
+.recipe .tag {
+    display: inline-flex;
+    flex-wrap: wrap;
+    margin: 5px;
+}
+
+/* Mobile responsive */
+@media (max-width: 650px) {
+    #recipeList {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .recipe {
+        padding: 12px;
+        min-height: auto;
+    }
+
+    .recipe summary {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .recipe summary>img,
+    .recipe .recipe-photo {
+        height: 210px;
+    }
+
+    .recipe summary h3 {
+        font-size: 21px;
+    }
+}
+
+/* ==========================================
+   MY OWN RECIPE FEATURE - ADDITION ONLY
+========================================== */
+
+.my-recipe-section {
+    margin: 25px 0;
+    padding: 22px;
+    background: var(--card, #ffffff);
+    border: 1px solid #dce8dc;
+    border-radius: 18px;
+}
+
+.my-recipe-section h3 {
+    margin: 12px 0;
+    color: var(--green, #2d6a4f);
+}
+
+.my-recipe-section p {
+    margin-bottom: 15px;
+}
+
+.my-recipe-form {
+    display: grid;
+    gap: 10px;
+    max-width: 650px;
+}
+
+.my-recipe-form label {
+    font-weight: 700;
+}
+
+.my-recipe-form input,
+.my-recipe-form textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d5dfd5;
+    border-radius: 10px;
+    font: inherit;
+}
+
+.my-recipe-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+#myFoodPreview {
+    width: 180px;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+#myAddFoodBtn {
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    background: var(--green, #2d6a4f);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+
+/* ==========================================
+   MY OWN RECIPE - FOOD SUGGESTIONS DESIGN
+========================================== */
+
+#recipeList .my-added-recipe {
+    width: 100%;
+    max-width: 100%;
+    min-height: 260px;
+    margin-bottom: 24px;
+    padding: 18px;
+    box-sizing: border-box;
+    border: 3px solid #287443;
+    border-radius: 22px;
+    background: #fffef9;
+    overflow: hidden;
+}
+
+#recipeList .my-added-recipe summary {
+    display: grid;
+    grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    cursor: pointer;
+    list-style: none;
+}
+
+#recipeList .my-added-recipe summary img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 15px;
+}
+
+#recipeList .my-added-recipe .rinfo b {
+    display: block;
+    font-size: 25px;
+    color: #2d6a4f;
+}
+
+#recipeList .my-added-recipe .rcount {
+    display: block;
+    margin-top: 5px;
+}
+
+#recipeList .my-added-recipe .tags {
+    margin-top: 14px;
+}
+
+#recipeList .my-added-recipe .tag {
+    display: inline-block;
+    margin: 5px;
+    padding: 5px 10px;
+    border-radius: 9px;
+}
+
+#recipeList .my-added-recipe ol {
+    margin: 14px 0;
+    padding-left: 25px;
+    line-height: 1.8;
+}
+
+#recipeList .my-added-recipe .my-delete-recipe {
+    margin-top: 12px;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 10px;
+    background: #c93629;
+    color: white;
+    cursor: pointer;
+}
+
+@media (max-width: 650px) {
+    #recipeList .my-added-recipe summary {
+        grid-template-columns: 1fr;
+    }
+
+    #recipeList .my-added-recipe summary img {
+        height: 210px;
+    }
+}
+
+
+/* =================================
+   ADD FOOD BUTTON AND TOGGLE FORM
+================================= */
+
+.add-food-button-wrapper {
+    margin: 15px 0 20px;
+}
+
+.add-food-toggle {
+    padding: 12px 24px;
+    border: 1px solid #dce8dc;
+    border-radius: 30px;
+    background: #ffffff;
+    color: #176b4b;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.add-food-toggle:hover {
+    background: #176b4b;
+    color: white;
+}
+
+/* Form container */
+
+.my-recipe-form-panel {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 22px;
+    margin-bottom: 22px;
+    border: 1px solid #dce8dc;
+    border-radius: 16px;
+    background: white;
+}
+
+/* Important: hide form until button is clicked */
+
+.my-recipe-form-panel[hidden] {
+    display: none !important;
+}
+
+.my-recipe-form-panel label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+}
+
+.my-recipe-form-panel input,
+.my-recipe-form-panel textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+}
+
+.my-recipe-form-panel #myAddFoodBtn {
+    font-size: 1rem;
+}
+
+.my-recipe-form-panel textarea {
+    min-height: 110px;
+}
+
+#myFoodPreview {
+    display: block;
+    max-width: 220px;
+    max-height: 180px;
+    object-fit: cover;
+    margin-top: 12px;
+    border-radius: 12px;
+}
+
+#myFoodPreview[hidden] {
+    display: none !important;
+}
+
+/* =================================
+   RECIPE EDIT AND REMOVE BUTTONS
+================================= */
+
+.recipe-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.recipe-action-buttons button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.my-edit-recipe {
+    background: #176b4b;
+    color: white;
+}
+
+.my-edit-recipe:hover {
+    background: #105337;
+}
+
+.my-delete-recipe {
+    background: #c93629;
+    color: white;
+}
+
+.my-delete-recipe:hover {
+    background: #a9271d;
+}
+
+@media (max-width: 500px) {
+    .recipe-action-buttons button {
+        flex: 1;
+    }
+}
+
+/* =================================
+   RESTORE REMOVED RECIPES
+================================= */
+
+.restore-builtin-recipes {
+    width: 100%;
+    margin: 20px 0;
+}
+
+.restore-builtin-recipes>button {
+    /* Gagamit ng parehong design ng Add Food button */
+    cursor: pointer;
+}
+
+.restore-recipe-list {
+    margin-top: 18px;
+    display: grid;
+    gap: 14px;
+}
+
+.restore-recipe-list[hidden] {
+    display: none;
+}
+
+.restore-recipe-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid #dce8df;
+    border-radius: 18px;
+}
+
+.restore-recipe-name {
+    font-weight: 700;
+    color: #194d36;
+    font-size: 16px;
+}
+
+.restore-recipe-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.restore-recipe-actions button {
+    cursor: pointer;
+    border-radius: 30px;
+    padding: 11px 18px;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .restore-recipe-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .restore-recipe-actions {
+        width: 100%;
+    }
+}

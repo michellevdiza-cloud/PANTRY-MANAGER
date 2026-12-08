@@ -1,0 +1,9 @@
+VS CODE FILES/
+backend/out/
+backend/mysql-connector*/
+backend/*.zip
+*.class
+*.sql
+*.exe
+.env
+backend/run.bat

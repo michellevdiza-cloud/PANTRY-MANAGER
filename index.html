@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<!--
+  PANTRY MANAGER - index.html
+  Ang file na ito ay HTML lang muna (wala pang database).
+
+  PAANO NAKAAYOS ANG PAGE (para madaling i-explain sa defense):
+  1. <header>   = itaas ng page (pangalan ng app at greeting)
+  2. <main>     = ang pangunahing laman; isa lang bawat page
+  3. <section>  = bawat "screen": home, stock, suggest, shop
+  4. <nav>      = mga grupo ng button na panglipat ng screen
+  5. <article>  = bawat ingredient card (kaya niyang tumayo mag-isa)
+  6. <details>  = bawat recipe na pwedeng buksan at isara
+
+  MAHALAGA: Hindi binago ang mga class name, id at data-* na attribute
+  dahil ginagamit sila ng effect.js at styles.css.
+-->
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Pantry Manager: subaybayan ang mga sangkap, low-stock, ulam suggestions at shopping list.">
+    <title>Pantry Manager</title>
+
+    <!-- Google Fonts para sa itsura ng mga letra -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Ito ang CSS natin (kulay, layout, design) -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<!-- data-view ang binabago ng JS para malaman ng CSS kung anong screen ang ipapakita -->
+<body data-view="home">
+
+    <!-- ================= HEADER ================= -->
+    <!-- <header> = itaas ng page. Nandito ang back button, pamagat at greeting. -->
+    <header class="hero">
+        <div class="hero-bar">
+            <!-- aria-label ang binabasa ng screen reader dahil ang laman ng button ay arrow lang -->
+            <button class="back" type="button" data-go="home" aria-label="Bumalik sa dashboard">‹</button>
+            <h1>Pantry Manager</h1>
+            <span class="spacer"></span>
+        </div>
+        <p class="greeting">Magandang araw! Ano'ng lulutuin natin ngayon?</p>
+    </header>
+
+    <!-- <main> = pangunahing laman ng page. Isa lang dapat ito. -->
+    <main class="wrap">
+
+        <!-- ================= HOME (DASHBOARD) ================= -->
+        <section id="home" aria-label="Dashboard">
+
+            <!-- Tatlong bilang sa taas. Ang JS ang naglalagay ng numero sa loob ng <b>. -->
+            <div class="sum" role="group" aria-label="Buod ng pantry">
+                <div class="stat"><b id="sTotal">0</b><span>Ingredients</span></div>
+                <div class="stat"><b id="sLow">0</b><span>Low stock</span></div>
+                <div class="stat"><b id="sExp">0</b><span>Expiring soon</span></div>
+            </div>
+
+            <!-- <aside> = karagdagang info lang. Nakatago ito (hidden) hangga't walang low stock. -->
+            <aside id="homeLow" class="home-low" aria-labelledby="homeLowTitle" hidden>
+                <h3 id="homeLowTitle">Kailangan nang bilhin</h3>
+                <div id="homeLowStrip" class="strip"></div>
+            </aside>
+
+            <!-- <nav> = grupo ng mga button na naglilipat ng screen (gamit ang data-go) -->
+            <nav class="grid" aria-label="Pangunahing menu">
+                <!-- aria-hidden="true" sa emoji para hindi basahin ng screen reader -->
+                <button type="button" class="tile t-pantry" data-go="pantry">
+                    <span class="ic" aria-hidden="true">🧺</span>
+                    <span class="t-name">Pantry</span>
+                    <span class="t-sub">Mga sangkap</span>
+                </button>
+                <button type="button" class="tile t-low" data-go="low">
+                    <span class="ic" aria-hidden="true">⚠️</span>
+                    <span class="t-name">Low-Stock</span>
+                    <span class="t-sub">Paubos na</span>
+                    <span class="badge" id="bLow" hidden></span>
+                </button>
+                <button type="button" class="tile t-manage" data-go="manage">
+                    <span class="ic" aria-hidden="true">➕</span>
+                    <span class="t-name">Add / Remove</span>
+                    <span class="t-sub">Dagdag at bawas</span>
+                </button>
+                <button type="button" class="tile t-suggest" data-go="suggest">
+                    <span class="ic" aria-hidden="true">🍲</span>
+                    <span class="t-name">Suggestion</span>
+                    <span class="t-sub">Ulam ideas</span>
+                </button>
+                <button type="button" class="tile t-shop wide" data-go="shop">
+                    <span class="ic" aria-hidden="true">🛒</span>
+                    <span class="t-text">
+                        <span class="t-name">Shopping List</span>
+                        <span class="t-sub">Pamimili · low-stock items</span>
+                    </span>
+                    <span class="badge" id="bShop" hidden></span>
+                </button>
+            </nav>
+        </section>
+
+        <!-- ================= PANTRY / LOW-STOCK / ADD-REMOVE =================
+             Iisang listahan ng ingredients (#cards) ang ginagamit ng tatlong screen.
+             Ang CSS ang nagpapakita ng tamang bahagi depende sa body[data-view]. -->
+        <section id="stock" aria-label="Listahan ng mga sangkap">
+
+            <!-- Panglipat sa pagitan ng Pantry, Low-Stock at Add / Remove -->
+            <nav class="seg" aria-label="Pumili ng view">
+                <button type="button" data-go="pantry">Pantry</button>
+                <button type="button" data-go="low">Low-Stock</button>
+                <button type="button" data-go="manage">Add / Remove</button>
+            </nav>
+
+            <!-- Tatlong pamagat; isa lang ang lalabas ayon sa CSS -->
+            <h2 class="title t-pantry">Pantry</h2>
+            <h2 class="title t-low">Low-Stock</h2>
+            <h2 class="title t-manage">Add / Remove Ingredients</h2>
+
+            <!-- Search box. Walang nakikitang label (para hindi magbago ang design),
+                 kaya aria-label ang nagsisilbing label para sa screen reader. -->
+            <input id="q" class="search" type="search" name="q" placeholder="Search ingredients…"
+                aria-label="Maghanap ng ingredient" autocomplete="off">
+
+            <!-- role="status" = babasahin ng screen reader kapag nagbago ang laman -->
+            <div class="alert" id="lowAlert" role="status">⚠️ <span id="lowCount">0</span> ingredient(s) ang umabot na sa
+                minimum stock.</div>
+            <p class="empty empty-low">✅ Everything is well stocked.</p>
+            <p class="empty empty-search" id="noResult" hidden>No ingredients found.</p>
+
+            <!-- ===== FORM PARA MAGDAGDAG NG INGREDIENT =====
+                 Bawat input ay may <label for="..."> na tugma sa id ng input,
+                 kaya kapag pinindot ang label, napupunta ang cursor sa input.
+                 Nilagyan din ng name="..." para handa na sa database mamaya.
+
+                 PARA SA DATABASE LATER: palitan ang div na ito ng form tag na may
+                 method na post at action papunta sa PHP file na magse-save.
+                 At gawing type="submit" ang "Add ingredient" button. -->
+            <div class="form" id="addForm" role="group" aria-label="Magdagdag ng bagong ingredient">
+                <div>
+                    <label for="fName">Name</label>
+                    <input id="fName" name="name" placeholder="e.g. Gatas" autocomplete="off">
+                </div>
+                <div>
+                    <label for="fImage">Picture (pangalan tulad ng egg, o URL)</label>
+                    <input id="fImage" name="image" placeholder="egg  o  https://…jpg" autocomplete="off">
+                </div>
+                <div>
+                    <label for="fQty">Quantity</label>
+                    <input id="fQty" name="quantity" type="number" min="0" step="any" value="1">
+                </div>
+                <div>
+                    <label for="fUnit">Unit</label>
+                    <select id="fUnit" name="unit">
+                        <option>pcs</option>
+                        <option>kg</option>
+                        <option>g</option>
+                        <option>L</option>
+                        <option>ml</option>
+                        <option>packs</option>
+                        <option>cans</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="fMin">Minimum stock</label>
+                    <input id="fMin" name="min_stock" type="number" min="0" step="any" value="1">
+                </div>
+                <div>
+                    <label for="fExp">Expiration date</label>
+                    <input id="fExp" name="expiration_date" type="date">
+                </div>
+                <div class="full"><button type="button" class="btn" id="addBtn">Add ingredient</button></div>
+            </div>
+
+            <!-- ===== MGA INGREDIENT CARD =====
+                 Bawat <article> ay isang ingredient. Para magdagdag nang mano-mano:
+                 kopyahin ang isang <article>, tapos palitan ang data-key, data-name,
+                 data-qty, data-unit, data-min, data-exp-in, ang src ng <img> at ang pangalan.
+
+                 Ibig sabihin ng mga data-* (binabasa ng JS):
+                   data-key     = natatanging pangalan ng ingredient (ginagamit din ng recipes)
+                   data-name    = pangalang ipinapakita
+                   data-qty     = kasalukuyang dami
+                   data-unit    = yunit (pcs, kg, g, L, ml, packs)
+                   data-min     = minimum stock; kapag ang qty ay umabot dito, LOW na
+                   data-exp-in  = ilang araw bago mag-expire mula ngayon
+
+                 Ang + at - na button ay may aria-label na may pangalan ng ingredient
+                 para alam ng screen reader kung anong item ang binabago. -->
+            <div id="cards" class="cards">
+
+                <!-- ##### PARA SA DATABASE LATER (PHP LOOP #1: INGREDIENTS) #####
+                     Dito magsisimula ang PHP loop. Kukunin ang lahat ng row mula sa
+                     ingredients table, at bawat row ay gagawa ng isang <article> sa ibaba.
+                     Ang ilalagay ng PHP sa bawat card ay galing sa columns ng table:
+                       data-key, data-name, data-qty, data-unit, data-min = kaparehong column
+                       data-exp-in = bilang ng araw hanggang expiration date
+                       src ng <img> at alt, at ang laman ng <h3 class="name"> = pangalan o picture column
+                     Tanggalin ang mga hardcoded na <article> sa ibaba kapag gumagana na ang loop.
+                     Ang hindi dapat galawin: ang mga class name at data-act. -->
+
+                <article class="card" data-key="egg" data-name="Eggs" data-qty="2" data-unit="pcs" data-min="6" data-exp-in="5">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/EGG.jpg" alt="Eggs" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Eggs</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Eggs">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Eggs">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Eggs sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="milk" data-name="Milk" data-qty="1" data-unit="L" data-min="1" data-exp-in="2">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/MILK.jpg" alt="Milk" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Milk</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Milk">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Milk">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Milk sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="rice" data-name="Rice" data-qty="3" data-unit="kg" data-min="1" data-exp-in="300">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/RICE.jpg" alt="Rice" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Rice</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Rice">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Rice">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Rice sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="tomato" data-name="Tomato" data-qty="4" data-unit="pcs" data-min="3" data-exp-in="4">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/TOMATO.jpg" alt="Tomato" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Tomato</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Tomato">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Tomato">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Tomato sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="onion" data-name="Onion" data-qty="1" data-unit="pcs" data-min="3" data-exp-in="20">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/onion.jpg" alt="Onion" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Onion</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Onion">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Onion">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Onion sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="garlic" data-name="Garlic" data-qty="6" data-unit="pcs" data-min="2" data-exp-in="30">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/GARLIC.jpg" alt="Garlic" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Garlic</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Garlic">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Garlic">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Garlic sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="chicken" data-name="Chicken" data-qty="500" data-unit="g" data-min="300" data-exp-in="3">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/CHICKEN.webp" alt="Chicken" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Chicken</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Chicken">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Chicken">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Chicken sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="pasta" data-name="Pasta" data-qty="2" data-unit="packs" data-min="1" data-exp-in="180">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/PASTA.jpg" alt="Pasta" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Pasta</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Pasta">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Pasta">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Pasta sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="cheese" data-name="Cheese" data-qty="0" data-unit="packs" data-min="1" data-exp-in="25">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/CHEESE.jpg" alt="Cheese" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Cheese</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Cheese">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Cheese">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Cheese sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="bread" data-name="Bread" data-qty="4" data-unit="pcs" data-min="2" data-exp-in="1">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/BREAD.jpg" alt="Bread" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Bread</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Bread">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Bread">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Bread sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="butter" data-name="Butter" data-qty="1" data-unit="packs" data-min="1" data-exp-in="60">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/BUTTER.jpg" alt="Butter" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Butter</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Butter">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Butter">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Butter sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="toyo" data-name="Soy Sauce" data-qty="1" data-unit="L" data-min="1" data-exp-in="200">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/toyo.jpg" alt="Soy Sauce" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Soy Sauce</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Soy Sauce">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Soy Sauce">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Soy Sauce sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="pork" data-name="Pork" data-qty="600" data-unit="g" data-min="300" data-exp-in="2">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/pork.jpg" alt="Pork" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Pork</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Pork">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Pork">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Pork sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="sugar" data-name="Sugar" data-qty="2" data-unit="kg" data-min="1" data-exp-in="365">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/SUGAR.jpg" alt="Sugar" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Sugar</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Sugar">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Sugar">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Sugar sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="salt" data-name="Salt" data-qty="2" data-unit="packs" data-min="1" data-exp-in="700">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/SALT.jpg" alt="Salt" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Salt</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Salt">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Salt">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Salt sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="sarap" data-name="Magic Sarap" data-qty="3" data-unit="packs" data-min="5" data-exp-in="120">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/MAGIC SARAP.jpg" alt="Magic Sarap" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Magic Sarap</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Magic Sarap">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Magic Sarap">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Magic Sarap sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card" data-key="oil" data-name="Cooking Oil" data-qty="500" data-unit="ml" data-min="500" data-exp-in="240">
+                    <div class="media">
+                        <div class="photo"><img src="INGREDIENTS LIST/OIL.jpg" alt="Cooking Oil" style="width:auto;"></div>
+                        <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="name">Cooking Oil</h3>
+                        <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                        <div class="card-actions">
+                            <div class="qty">
+                                <button type="button" data-act="dec" aria-label="Bawasan ang dami ng Cooking Oil">−</button>
+                                <span class="v-qty"></span>
+                                <button type="button" data-act="inc" aria-label="Dagdagan ang dami ng Cooking Oil">+</button>
+                            </div>
+                            <button type="button" class="del" data-act="del" aria-label="Alisin ang Cooking Oil sa pantry">🗑</button>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ##### DITO MATATAPOS ANG PHP LOOP #1 ##### -->
+            </div>
+        </section>
+
+        <!-- ================= SUGGESTIONS (ULAM IDEAS) ================= -->
+        <section id="suggest" aria-labelledby="suggestTitle">
+            <h2 class="title" id="suggestTitle">Ulam Suggestions</h2>
+            <p class="hint">Mga lutuing Pinoy, ranked by how many ingredients you already have.</p>
+
+            <!-- ===== ADD YOUR OWN RECIPE FEATURE ===== -->
+
+            <!-- Button na nagbubukas o nagsasara ng form (hidden ang form sa simula) -->
+            <div class="add-food-button-wrapper">
+                <button type="button" id="toggleMyRecipeForm" class="add-food-toggle"
+                    aria-controls="myRecipeFormPanel">
+                    + Add Food to Suggestions
+                </button>
+            </div>
+
+            <!-- Form para sa sariling ulam. Lahat ng input ay may kaukulang <label>.
+                 PARA SA DATABASE LATER: gawin itong form tag na post papunta sa PHP
+                 na magse-save ng recipe. Idagdag din ang name="..." sa bawat input. -->
+            <div id="myRecipeFormPanel" class="my-recipe-form-panel" hidden>
+                <h3>➕ Add Your Own Ulam</h3>
+                <p>Magdagdag ng sarili mong ulam, picture, ingredients, at cooking guide.</p>
+
+                <label for="myFoodName">Food Name</label>
+                <input type="text" id="myFoodName" placeholder="Halimbawa: Chicken Curry">
+
+                <label for="myFoodImage">Food Picture URL</label>
+                <input type="text" id="myFoodImage" placeholder="Paste image URL here">
+
+                <img id="myFoodPreview" hidden alt="Food preview">
+
+                <label for="myFoodIngredients">Ingredients</label>
+                <textarea id="myFoodIngredients"
+                    placeholder="Ilagay ang mga sangkap. Isang ingredient bawat linya."></textarea>
+
+                <label for="myFoodProcedure">Cooking Procedure</label>
+                <textarea id="myFoodProcedure"
+                    placeholder="Ilagay ang step-by-step na paraan ng pagluluto."></textarea>
+
+                <button type="button" id="myAddFoodBtn">Save My Recipe</button>
+            </div>
+
+            <!-- ===== END ADD YOUR OWN RECIPE FEATURE ===== -->
+
+            <!-- ===== LISTAHAN NG MGA RECIPE =====
+                 Bawat recipe ay isang <details>: pinipindot ang <summary> para bumukas.
+                 data-ing = listahan ng data-key ng mga ingredient na kailangan.
+                 Ikinukumpara ito ng JS sa pantry para mabilang kung ilan na ang meron ka
+                 (lumalabas sa .rcount at sa <progress>).
+                 Ang .tag na may data-key ay ipinapakita kung meron o wala ang sangkap. -->
+            <div id="recipeList">
+
+                <!-- ##### PARA SA DATABASE LATER (PHP LOOP #2: RECIPES) #####
+                     Dito magsisimula ang PHP loop para sa mga recipe. Bawat row ng recipes
+                     table ay isang <details>. Ang data-ing ay mabubuo mula sa mga
+                     ingredient ng recipe (hiwalay na table kung gagamitan ng relasyon),
+                     ang mga .tag ay isang loop din sa loob, at ang mga <li> ay isang
+                     loop din para sa mga hakbang ng pagluluto. -->
+
+                <details class="recipe" data-ing="chicken toyo garlic onion oil">
+                    <summary>
+                        <img src="INGREDIENTS LIST/ADOBO.jpg" alt="Chicken Adobo">
+                        <span class="rinfo"><b>Chicken Adobo</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="chicken">Manok</span><span class="tag" data-key="toyo">Toyo</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="oil">Mantika</span></div>
+                    <ol>
+                        <li>Igisa ang bawang at sibuyas sa mantika hanggang bumango.</li>
+                        <li>Ilagay ang manok at hayaang mag-brown nang bahagya.</li>
+                        <li>Ibuhos ang toyo (at suka kung meron) at tubig. Pakuluan nang 30 minuto hanggang lumambot.</li>
+                        <li>Hinaan ang sabaw hanggang lumapot. Ihain kasama ng mainit na kanin.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="pork toyo garlic onion sugar">
+                    <summary>
+                        <img src="INGREDIENTS LIST/pork adobo.jpg" alt="Pork Adobo">
+                        <span class="rinfo"><b>Pork Adobo</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="pork">Baboy</span><span class="tag" data-key="toyo">Toyo</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="sugar">Asukal</span></div>
+                    <ol>
+                        <li>Pagsamahin ang baboy, toyo, bawang at sibuyas sa kaldero.</li>
+                        <li>Pakuluan, tapos hinaan ang apoy at takpan nang 40 minuto.</li>
+                        <li>Lagyan ng kaunting asukal para sa tamis, haluin at lutuin hanggang lumapot ang sarsa.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="rice egg garlic oil salt">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍳</span>
+                        <span class="rinfo"><b>Sinangag at Itlog</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="rice">Bigas</span><span class="tag" data-key="egg">Itlog</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="oil">Mantika</span><span class="tag" data-key="salt">Asin</span></div>
+                    <ol>
+                        <li>Magprito ng maraming tinadtad na bawang sa mantika hanggang golden brown.</li>
+                        <li>Idagdag ang lamig na kanin at igisa nang 3 minuto.</li>
+                        <li>Timplahan ng asin. Ihain kasama ng pritong itlog.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="chicken sarap salt garlic oil">
+                    <summary>
+                        <img src="INGREDIENTS LIST/PRITONG MANOK.jpg" alt="Pritong Manok">
+                        <span class="rinfo"><b>Pritong Manok</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="chicken">Manok</span><span class="tag" data-key="sarap">Magic Sarap</span><span class="tag" data-key="salt">Asin</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="oil">Mantika</span></div>
+                    <ol>
+                        <li>I-marinate ang manok sa Magic Sarap, asin at dinurog na bawang nang 30 minuto.</li>
+                        <li>Initin ang mantika sa katamtamang apoy.</li>
+                        <li>Iprito ang manok nang 8–10 minuto bawat side hanggang golden at luto sa loob.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="pork salt garlic oil">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🥓</span>
+                        <span class="rinfo"><b>Lechon Kawali</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="pork">Baboy</span><span class="tag" data-key="salt">Asin</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="oil">Mantika</span></div>
+                    <ol>
+                        <li>Pakuluan ang baboy na may asin at bawang hanggang lumambot. Patuyuin nang maigi.</li>
+                        <li>Initin ang maraming mantika.</li>
+                        <li>Iprito hanggang sobrang crispy. Hiwain at ihain.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="egg tomato onion oil salt">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍅</span>
+                        <span class="rinfo"><b>Ginisang Kamatis at Itlog</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="egg">Itlog</span><span class="tag" data-key="tomato">Kamatis</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="oil">Mantika</span><span class="tag" data-key="salt">Asin</span></div>
+                    <ol>
+                        <li>Igisa ang sibuyas at kamatis sa mantika hanggang lumambot.</li>
+                        <li>Ibuhos ang binating itlog na may asin.</li>
+                        <li>Haluin hanggang maluto. Masarap sa mainit na kanin.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="pork tomato onion garlic toyo">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍲</span>
+                        <span class="rinfo"><b>Pork Menudo</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="pork">Baboy</span><span class="tag" data-key="tomato">Kamatis</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="toyo">Toyo</span></div>
+                    <ol>
+                        <li>Igisa ang bawang, sibuyas at kamatis.</li>
+                        <li>Ilagay ang hiniwang baboy at timplahan ng toyo.</li>
+                        <li>Lagyan ng tubig at pakuluan nang 40 minuto hanggang lumambot at lumapot ang sabaw.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="chicken tomato onion garlic oil sarap">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍛</span>
+                        <span class="rinfo"><b>Chicken Afritada</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="chicken">Manok</span><span class="tag" data-key="tomato">Kamatis</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="oil">Mantika</span><span class="tag" data-key="sarap">Magic Sarap</span></div>
+                    <ol>
+                        <li>Igisa ang bawang, sibuyas at kamatis sa mantika.</li>
+                        <li>Idagdag ang manok at lutuin hanggang mag-iba ang kulay.</li>
+                        <li>Timplahan ng Magic Sarap, lagyan ng tubig at pakuluan hanggang lumapot ang sarsa.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="pasta pork tomato onion garlic sugar cheese">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍝</span>
+                        <span class="rinfo"><b>Filipino-Style Spaghetti</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="pasta">Pasta</span><span class="tag" data-key="pork">Baboy</span><span class="tag" data-key="tomato">Kamatis</span><span class="tag" data-key="onion">Sibuyas</span><span class="tag" data-key="garlic">Bawang</span><span class="tag" data-key="sugar">Asukal</span><span class="tag" data-key="cheese">Keso</span></div>
+                    <ol>
+                        <li>Pakuluan ang pasta hanggang al dente.</li>
+                        <li>Igisa ang bawang, sibuyas at giniling na baboy. Ilagay ang kamatis.</li>
+                        <li>Lagyan ng asukal para sa tamis na Pinoy at pakuluan nang 15 minuto.</li>
+                        <li>Ibuhos sa pasta at budburan ng keso.</li>
+                    </ol>
+                </details>
+
+                <details class="recipe" data-ing="bread butter sugar">
+                    <summary>
+                        <span class="emoji" aria-hidden="true">🍞</span>
+                        <span class="rinfo"><b>Tinapay na may Mantika at Asukal</b><small class="rcount"></small><progress max="100" value="0" aria-label="Porsyento ng sangkap na meron ka na"></progress></span>
+                    </summary>
+                    <div class="tags"><span class="tag" data-key="bread">Tinapay</span><span class="tag" data-key="butter">Mantikilya</span><span class="tag" data-key="sugar">Asukal</span></div>
+                    <ol>
+                        <li>Pahiran ng mantikilya ang tinapay.</li>
+                        <li>Budburan ng asukal.</li>
+                        <li>I-toast sa kawali hanggang golden. Perfect na merienda!</li>
+                    </ol>
+                </details>
+
+                <!-- ##### DITO MATATAPOS ANG PHP LOOP #2 ##### -->
+            </div>
+        </section>
+
+        <!-- ================= SHOPPING LIST ================= -->
+        <section id="shop" aria-labelledby="shopTitle">
+            <h2 class="title" id="shopTitle">Shopping List</h2>
+
+            <!-- Dito inilalagay ng JS ang mga kailangang bilhin (galing sa low-stock) -->
+            <div id="shopTodo"></div>
+            <p class="empty" id="shopEmpty" hidden>🎉 Nothing to buy right now.</p>
+
+            <!-- Mga nabili na; nakatago hangga't wala pang na-check -->
+            <div id="shopDoneWrap" hidden>
+                <h3 class="sub">Purchased</h3>
+                <div id="shopDone"></div>
+                <button type="button" class="btn sec" data-act="clear">Clear purchased</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Maliit na mensahe na lumalabas saglit (hal. "Added!"). role="status" para mabasa ng screen reader. -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ================= TEMPLATES (ginagamit ng JS) =================
+         Ang <template> ay hindi nakikita sa page. Kinokopya ito ng JS tuwing
+         may bagong ingredient o shopping item. -->
+    <template id="cardTpl">
+        <article class="card" data-key="" data-name="" data-qty="" data-unit="" data-min="">
+            <div class="media">
+                <div class="photo no-img"><img alt=""></div>
+                <div class="flags"><span class="flag flag-low">LOW</span><span class="flag flag-exp"></span></div>
+            </div>
+            <div class="card-body">
+                <h3 class="name"></h3>
+                <p class="meta">Min <span class="v-min"></span> · Exp <span class="v-exp"></span></p>
+                <div class="card-actions">
+                    <div class="qty">
+                        <button type="button" data-act="dec" aria-label="Bawasan ang dami">−</button>
+                        <span class="v-qty"></span>
+                        <button type="button" data-act="inc" aria-label="Dagdagan ang dami">+</button>
+                    </div>
+                    <button type="button" class="del" data-act="del" aria-label="Alisin ang ingredient">🗑</button>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <template id="shopTpl">
+        <div class="row">
+            <!-- Ang checkbox ay walang nakikitang text, kaya may aria-label -->
+            <input type="checkbox" class="chk" aria-label="Markahan bilang nabili na">
+            <div class="thumb"><img alt=""></div>
+            <div class="info"><b class="s-name"></b><small class="s-note"></small></div>
+        </div>
+    </template>
+
+    <template id="chipTpl">
+        <div class="chip">
+            <div class="thumb"><img alt=""></div><span class="c-name"></span>
+        </div>
+    </template>
+
+    <!-- Ang JavaScript natin. Nasa dulo para mauna munang mag-load ang buong HTML. -->
+    <script src="effect.js"></script>
+</body>
+
+</html>
